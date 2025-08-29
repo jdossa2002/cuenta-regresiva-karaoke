@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cuenta regresiva Karaoke Carlaaaa — 30 de agosto de 2025, 8:30 pm (Bogotá)</title>
+  <style>
+    :root {
+      --bg: #0f172a;        /* slate-900 */
+      --card: #111827;      /* gray-900 */
+      --muted: #94a3b8;     /* slate-400 */
+      --text: #e5e7eb;      /* gray-200 */
+      --accent: #38bdf8;    /* sky-400 */
+      --ok: #22c55e;        /* green-500 */
+    }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      background: radial-gradient(1000px 600px at 80% 10%, #0b1220 10%, var(--bg) 60%);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+    }
+    .wrap { width: min(900px, 92vw); }
+    .card {
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.00));
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      border-radius: 1.25rem; /* 2xl */
+      padding: 2rem;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+    }
+    h1 { font-size: clamp(1.4rem, 1rem + 2.2vw, 2.2rem); margin: 0 0 0.25rem; }
+    .sub { color: var(--muted); margin: 0 0 1.25rem; font-size: 0.95rem; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+    .tile {
+      background: var(--card);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 1rem;
+      padding: 1rem;
+      text-align: center;
+    }
+    .num { font-variant-numeric: tabular-nums; font-size: clamp(2rem, 6vw, 4rem); font-weight: 800; line-height: 1; }
+    .lbl { margin-top: 0.35rem; color: var(--muted); letter-spacing: .03em; text-transform: uppercase; font-size: .8rem; }
+    .bar {
+      height: 10px;
+      background: rgba(148,163,184,.2);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 1rem 0 0.5rem;
+    }
+    .bar > span {
+      display: block; height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), #60a5fa);
+      transition: width .6s ease;
+    }
+    .footer { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; color: var(--muted); font-size: .9rem; }
+    .target { color: var(--text); font-weight: 600; }
+    .done { color: var(--ok); font-weight: 700; }
+    button {
+      background: transparent; color: var(--text); border: 1px solid rgba(148,163,184,.3);
+      border-radius: .75rem; padding: .5rem .9rem; cursor: pointer;
+    }
+    button:hover { border-color: var(--accent); }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="card" aria-live="polite">
+      <h1>Cuenta regresiva Karaoke Carlaaaa</h1>
+      <p class="sub">Hasta el <span class="target" id="targetLocal"></span> (equiv. Bogotá: 30/08/2025 8:30&nbsp;pm)</p>
+
+      <div class="grid" role="group" aria-label="Tiempo restante">
+        <div class="tile"><div class="num" id="days">0</div><div class="lbl">Días</div></div>
+        <div class="tile"><div class="num" id="hours">0</div><div class="lbl">Horas</div></div>
+        <div class="tile"><div class="num" id="minutes">0</div><div class="lbl">Minutos</div></div>
+        <div class="tile"><div class="num" id="seconds">0</div><div class="lbl">Segundos</div></div>
+      </div>
+
+      <div class="bar" aria-hidden="true"><span id="progress"></span></div>
+
+      <div class="footer">
+        <div id="status">Calculando…</div>
+        <div>
+          <button id="copy">Copiar enlace</button>
+          <button id="toggleFmt">12/24h</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Objetivo fijo en UTC para representar 30/08/2025 20:30 Bogotá (UTC-05:00) => 31/08/2025 01:30:00 UTC
+    const TARGET_UTC_MS = Date.UTC(2025, 7, 31, 1, 30, 0, 0); // Mes 7 = agosto
+
+    // Fecha de inicio (ahora) y total hasta el objetivo (para la barra de progreso)
+    const startMs = Date.now();
+    const totalMs = Math.max(TARGET_UTC_MS - startMs, 0);
+
+    // Formateador de fecha local bonito
+    let hourCycle = 'h12';
+    const fmt = () => new Intl.DateTimeFormat(undefined, {
+      dateStyle: 'full',
+      timeStyle: 'short',
+      hourCycle
+    });
+
+    function updateTargetText() {
+      const targetLocal = new Date(TARGET_UTC_MS);
+      document.getElementById('targetLocal').textContent = fmt().format(targetLocal);
+    }
+
+    function pluralize(n, s) { return n === 1 ? s.slice(0, -1) : s; }
+
+    function tick() {
+      const now = Date.now();
+      let diff = TARGET_UTC_MS - now;
+
+      if (diff <= 0) {
+        document.getElementById('days').textContent = '0';
+        document.getElementById('hours').textContent = '0';
+        document.getElementById('minutes').textContent = '0';
+        document.getElementById('seconds').textContent = '0';
+        document.getElementById('status').innerHTML = '<span class="done">¡Llegó la fecha! 🎉</span>';
+        document.getElementById('progress').style.width = '100%';
+        return; // dejar de actualizar
+      }
+
+      const seconds = Math.floor(diff / 1000) % 60;
+      const minutes = Math.floor(diff / (1000 * 60)) % 60;
+      const hours   = Math.floor(diff / (1000 * 60 * 60)) % 24;
+      const days    = Math.floor(diff / (1000 * 60 * 60 * 24));
+
+      document.getElementById('days').textContent = String(days);
+      document.getElementById('hours').textContent = String(hours).padStart(2, '0');
+      document.getElementById('minutes').textContent = String(minutes).padStart(2, '0');
+      document.getElementById('seconds').textContent = String(seconds).padStart(2, '0');
+
+      const status = `Faltan ${days} ${pluralize(days,'días')}, ${hours} ${pluralize(hours,'horas')}, ${minutes} ${pluralize(minutes,'minutos')} y ${seconds} ${pluralize(seconds,'segundos')}.`;
+      document.getElementById('status').textContent = status;
+
+      // Progreso relativo desde que abriste la página hasta la meta
+      if (totalMs > 0) {
+        const progressed = Math.min(((now - startMs) / totalMs) * 100, 100);
+        document.getElementById('progress').style.width = progressed + '%';
+      }
+
+      requestAnimationFrame(() => setTimeout(tick, 250)); // actualiza 4 veces por segundo
+    }
+
+    // Botones
+    document.getElementById('copy').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(location.href);
+        document.getElementById('copy').textContent = '¡Copiado!';
+        setTimeout(() => (document.getElementById('copy').textContent = 'Copiar enlace'), 1500);
+      } catch { /* ignore */ }
+    });
+
+    document.getElementById('toggleFmt').addEventListener('click', () => {
+      hourCycle = hourCycle === 'h12' ? 'h23' : 'h12';
+      updateTargetText();
+    });
+
+    // Inicializar
+    updateTargetText();
+    tick();
+  </script>
+</body>
+</html>
